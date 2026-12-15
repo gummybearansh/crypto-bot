@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Options</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --ink: #171715;
+    --muted: #747169;
+    --faint: #a3a096;
+    --line: #e8e5dd;
+    --line-soft: #f0eee8;
+    --green: #346538;
+    --green-bg: #edf3ec;
+    --red: #9f2f2d;
+    --red-bg: #fdebec;
+    --amber: #8a5d00;
+    --amber-bg: #fbf3db;
+    --blue: #1f6c9f;
+    --blue-bg: #e1f3fe;
+    --neutral-bg: #f1efe9;
+    --sans: "SF Pro Display", "Helvetica Neue", "Avenir Next", Avenir, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+  .num, .big, .stat-value, .money { font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+  .mono { font-family: var(--mono); }
+
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 20px; flex-wrap: wrap;
+    padding-bottom: 22px; border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0; font-family: var(--serif); font-weight: 400;
+    font-size: 31px; line-height: 1.05; letter-spacing: -0.02em;
+  }
+  .head-meta { text-align: right; font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.8; }
+  .live-line { display: inline-flex; align-items: center; gap: 7px; }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    display: inline-block; animation: breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .banner {
+    display: none; margin-top: 18px; padding: 10px 14px;
+    border: 1px solid #f1d7d8; background: var(--red-bg); color: var(--red);
+    border-radius: 8px; font-size: 12.5px;
+  }
+  .banner.show { display: block; }
+
+  #waiting { padding: 96px 0 80px; text-align: center; }
+  #waiting h2 {
+    margin: 0 0 8px; font-family: var(--serif); font-weight: 400;
+    font-size: 24px; letter-spacing: -0.015em;
+  }
+  #waiting p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  #main[hidden] { display: none; }
+  .section { margin-top: 38px; }
+  .section-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 16px; margin-bottom: 12px;
+  }
+  .section-head h2 {
+    margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .section-head .hint { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+  .summary {
+    margin-top: 30px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px; padding: 28px 30px 24px;
+  }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .label {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .label .label-note { color: var(--faint); margin-left: 4px; }
+  .big {
+    margin-top: 8px; font-size: clamp(32px, 5vw, 44px); font-weight: 500;
+    letter-spacing: -0.035em; line-height: 1.05;
+  }
+  .sub { margin-top: 9px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .stats-grid {
+    margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px;
+  }
+  .stat-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .stat-value { margin-top: 5px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+  .stat-sub { margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+
+  .plan-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+  .chip {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  .empty {
+    border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px;
+    color: var(--muted); font-size: 13px; background: rgba(255, 255, 255, 0.45);
+  }
+
+  .position {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 20px 22px; margin-bottom: 10px;
+  }
+  .pos-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .coin { font-weight: 600; letter-spacing: 0.01em; font-size: 14px; }
+  .pos-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: 10px; }
+  .pos-pnl { font-size: 14.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pos-pnl span { font-weight: 400; font-size: 11.5px; color: var(--muted); margin-left: 5px; }
+  .pos-grid {
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px;
+  }
+  .pos-grid .cell-label {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .pos-grid .cell-value { margin-top: 4px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pos-grid .cell-value small { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 3px; }
+  .pos-foot { margin-top: 12px; font-family: var(--mono); font-size: 10.5px; color: var(--faint); line-height: 1.6; }
+
+  .market { border-top: 1px solid var(--line); }
+  .market-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 1.15fr) minmax(74px, 0.8fr) minmax(104px, 1.05fr) minmax(76px, 0.8fr) minmax(66px, 0.7fr) 64px minmax(88px, 0.9fr);
+    gap: 12px; align-items: center;
+    padding: 14px 2px; border-bottom: 1px solid var(--line);
+  }
+  .market-head {
+    padding: 8px 2px; border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .asset-name { font-weight: 600; font-size: 13px; letter-spacing: 0.01em; }
+  .asset-sub { margin-top: 2px; font-family: var(--mono); font-size: 10px; color: var(--faint); line-height: 1.45; }
+  .metric-main { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .metric-sub { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 1px; }
+  .market-row > * { min-width: 0; }
+  .row-detail {
+    grid-column: 1 / -1; display: flex; justify-content: space-between;
+    gap: 6px 18px; flex-wrap: wrap; margin-top: -2px;
+    font-size: 11.5px; line-height: 1.55; min-width: 0;
+  }
+  .row-detail .candidate { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+  .row-detail .candidate strong { color: var(--ink); font-weight: 500; font-family: var(--mono); font-size: 10.5px; white-space: normal; }
+  .row-detail .reason { color: var(--faint); text-align: right; flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+  .row-detail .error-text { color: var(--red); }
+
+  .badge {
+    display: inline-block; padding: 3px 7px; border-radius: 9999px;
+    font-family: var(--mono); font-size: 9px; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  }
+  .badge.pass { background: var(--green-bg); color: var(--green); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); }
+  .badge.fail { background: var(--red-bg); color: var(--red); }
+  .badge.info { background: var(--blue-bg); color: var(--blue); }
+  .badge.neutral { background: var(--neutral-bg); color: var(--muted); }
+
+  .trades { border-top: 1px solid var(--line); }
+  .trade-row {
+    display: grid; grid-template-columns: 1.6fr 1fr 0.9fr 0.8fr 1.2fr;
+    gap: 12px; align-items: center; padding: 12px 2px;
+    border-bottom: 1px solid var(--line); font-size: 12.5px;
+  }
+  .trade-row .mono { font-size: 11px; }
+  .trade-pnl { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .activity {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 2px 18px;
+  }
+  .event-line {
+    padding: 10px 0; border-bottom: 1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 11px; line-height: 1.55; word-break: break-word;
+  }
+  .event-line:last-child { border-bottom: none; }
+
+  footer {
+    margin-top: 46px; padding-top: 16px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 10px; color: var(--faint); line-height: 1.7;
+  }
+
+  @media (max-width: 860px) {
+    .wrap { padding: 28px 16px 48px; }
+    .summary { padding: 22px 18px 20px; }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .pos-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .market-head { display: none; }
+    .market-row {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px 12px; padding: 16px 2px;
+    }
+    .market-row .cell-status, .market-row .cell-gate { justify-self: start; }
+    .row-detail { margin-top: 2px; }
+    .row-detail .reason { text-align: left; flex-basis: 100%; }
+    .trade-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr); }
+    .trade-row > * { min-width: 0; }
+    .trade-row .trade-reason, .trade-row .trade-date { grid-column: span 3; padding-top: 2px; }
+    .head-meta { text-align: left; }
+  }
+  @media (max-width: 560px) {
+    .hero { grid-template-columns: 1fr; gap: 20px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .pos-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Paper only · Binance options premium selling</div>
+      <h1>Paper Options</h1>
+    </div>
+    <div class="head-meta">
+      <div class="live-line"><span class="dot" aria-hidden="true"></span><span id="cycle-meta">Waiting for bot</span></div>
+      <div id="updated-meta">local dashboard</div>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status">Local bot server unreachable — showing the last snapshot. Retrying…</div>
+
+  <div id="waiting">
+    <h2>Waiting for the first paper cycle…</h2>
+    <p>The bot scans the market and will publish a snapshot in a few seconds.</p>
+  </div>
+
+  <main id="main" hidden>
+    <section class="summary" aria-label="Account">
+      <div class="hero">
+        <div>
+          <div class="label">Equity <span class="label-note">USD</span></div>
+          <div class="big" id="equity">—</div>
+          <div class="sub" id="balance-note"></div>
+        </div>
+        <div>
+          <div class="label">Total P/L</div>
+          <div class="big" id="pnl">—</div>
+          <div class="sub" id="pnl-note"></div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-label">Cash</div>
+          <div class="stat-value" id="stat-cash">—</div>
+          <div class="stat-sub" id="stat-peak"></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Open risk</div>
+          <div class="stat-value" id="stat-risk">—</div>
+          <div class="stat-sub" id="stat-dd"></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Trades</div>
+          <div class="stat-value" id="stat-trades">—</div>
+          <div class="stat-sub" id="stat-trades-sub"></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Win rate</div>
+          <div class="stat-value" id="stat-win">—</div>
+          <div class="stat-sub" id="stat-win-sub"></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">EV / trade</div>
+          <div class="stat-value" id="stat-ev">—</div>
+          <div class="stat-sub" id="stat-ev-sub"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="plan-row" id="plan-row" aria-label="Exit and risk plan"></div>
+
+    <section class="section" aria-label="Open positions">
+      <div class="section-head">
+        <h2>Open positions</h2>
+        <span class="hint" id="positions-hint"></span>
+      </div>
+      <div id="positions"></div>
+    </section>
+
+    <section class="section" aria-label="Market watch">
+      <div class="section-head">
+        <h2>Market watch</h2>
+        <span class="hint" id="market-hint"></span>
+      </div>
+      <div class="market">
+        <div class="market-row market-head">
+          <div>Asset</div>
+          <div>Spot</div>
+          <div>ATM IV / RV30</div>
+          <div>VRP</div>
+          <div>IV rank</div>
+          <div>Gate</div>
+          <div>Status</div>
+        </div>
+        <div id="market-rows"></div>
+      </div>
+    </section>
+
+    <section class="section" id="closed-section" aria-label="Recent closed trades" hidden>
+      <div class="section-head">
+        <h2>Recent closed trades</h2>
+        <span class="hint">last 5</span>
+      </div>
+      <div class="trades" id="closed-rows"></div>
+    </section>
+
+    <section class="section" id="activity-section" aria-label="Activity this cycle" hidden>
+      <div class="section-head">
+        <h2>Activity</h2>
+        <span class="hint">this cycle</span>
+      </div>
+      <div class="activity" id="activity-lines"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div>Paper mode only — no orders are placed. Fills simulated from live public bid/ask.</div>
+    <div id="foot-meta">Local dashboard</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let lastData = null;
+  let timer = null;
+
+  const esc = (v) => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const isNum = (x) => typeof x === 'number' && isFinite(x);
+
+  function fmtMoney(x, signed) {
+    if (!isNum(x)) return '—';
+    const body = Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const sign = x < 0 ? '-' : (signed && x >= 0 ? '+' : '');
+    return sign + '$' + body;
+  }
+  function fmtPct(x, digits) {
+    if (!isNum(x)) return '—';
+    return (x * 100).toFixed(digits == null ? 1 : digits) + '%';
+  }
+  function fmtDeltaPct(x, digits) {
+    if (!isNum(x)) return '—';
+    return (x >= 0 ? '+' : '') + x.toFixed(digits == null ? 2 : digits) + '%';
+  }
+  function fmtPts(x) {
+    if (!isNum(x)) return '—';
+    return (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + ' pts';
+  }
+  function fmtSpot(x) {
+    if (!isNum(x)) return '—';
+    if (Math.abs(x) >= 1000) return '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (Math.abs(x) >= 1) return '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    return '$' + x.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+  }
+  function fmtPrice(x) {
+    if (!isNum(x)) return '—';
+    const a = Math.abs(x);
+    if (a >= 1000) return x.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    if (a >= 10) return x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (a >= 1) return x.toLocaleString('en-US', { maximumFractionDigits: 3 });
+    return x.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  }
+  const pnlClass = (x) => !isNum(x) || x === 0 ? '' : (x > 0 ? 'pos' : 'neg');
+
+  function render(d) {
+    const m = d.meta || {};
+    const a = d.account || {};
+    $('cycle-meta').textContent = 'Cycle #' + m.cycle + ' · ' + (m.now_label || '');
+    $('foot-meta').textContent = 'Cycle every ' + (m.loop_seconds != null ? m.loop_seconds : 10) + 's · local only';
+
+    $('equity').textContent = fmtMoney(a.equity);
+    $('pnl').textContent = fmtMoney(a.total_pnl, true);
+    $('pnl').className = 'big ' + pnlClass(a.total_pnl);
+    $('pnl-note').textContent = fmtDeltaPct(a.total_pnl_pct) + '  ·  realized ' + fmtMoney(a.realized_pnl, true)
+      + '  ·  unrealized ' + fmtMoney(a.unrealized_pnl, true);
+    if (isNum(a.starting_balance_inr) && isNum(a.usd_inr_rate)) {
+      $('balance-note').textContent = '₹' + a.starting_balance_inr.toLocaleString('en-IN')
+        + ' INR = ' + fmtMoney(a.starting_balance) + ' @ ' + a.usd_inr_rate.toFixed(4) + ' USD/INR'
+        + (a.fx_source ? ' (' + a.fx_source + ')' : '');
+    } else {
+      $('balance-note').textContent = 'Starting balance ' + fmtMoney(a.starting_balance);
+    }
+
+    $('stat-cash').textContent = fmtMoney(a.cash);
+    $('stat-peak').textContent = 'Peak ' + fmtMoney(a.peak_equity);
+    $('stat-risk').textContent = fmtMoney(a.open_risk) + ' · ' + (isNum(a.open_risk_pct) ? a.open_risk_pct.toFixed(1) + '%' : '—');
+    $('stat-dd').textContent = 'Max DD ' + (isNum(a.max_drawdown_pct) ? a.max_drawdown_pct.toFixed(2) + '%' : '—')
+      + (isNum(a.recovery_pct) && a.max_drawdown_pct > 0 ? ' · recover +' + a.recovery_pct.toFixed(2) + '%' : '');
+    $('stat-trades').textContent = (a.trades_taken || 0) + ' taken';
+    $('stat-trades-sub').textContent = (a.open_positions || 0) + ' open · ' + (a.closed_trades || 0) + ' closed';
+    if (isNum(a.win_rate)) {
+      $('stat-win').textContent = (a.win_rate * 100).toFixed(1) + '%';
+      const ci = isNum(a.win_rate_ci_low) && isNum(a.win_rate_ci_high)
+        ? '95% CI ' + (a.win_rate_ci_low * 100).toFixed(1) + '–' + (a.win_rate_ci_high * 100).toFixed(1) + '%'
+        : (a.closed_trades || 0) + ' closed';
+      $('stat-win-sub').textContent = ci;
+    } else {
+      $('stat-win').textContent = '—';
+      $('stat-win-sub').textContent = 'needs closed trades';
+    }
+    if (isNum(a.ev_per_trade)) {
+      $('stat-ev').textContent = fmtMoney(a.ev_per_trade, true);
+      $('stat-ev').className = 'stat-value ' + pnlClass(a.ev_per_trade);
+      const pf = isNum(a.profit_factor) ? ' · PF ' + a.profit_factor.toFixed(2) : '';
+      $('stat-ev-sub').textContent = 'per closed trade' + pf;
+    } else {
+      $('stat-ev').textContent = '—';
+      $('stat-ev').className = 'stat-value';
+      $('stat-ev-sub').textContent = 'needs closed trades';
+    }
+
+    const cfg = m.config || {};
+    const chips = [
+      'Risk ' + (cfg.risk_per_trade_pct != null ? cfg.risk_per_trade_pct : '—') + '% / trade',
+      'Portfolio cap ' + (cfg.max_portfolio_risk_pct != null ? cfg.max_portfolio_risk_pct : '—') + '%',
+      'TP ' + (cfg.take_profit_pct != null ? cfg.take_profit_pct : '—') + '% credit',
+      'SL ' + (cfg.stop_loss_credit_multiple != null ? cfg.stop_loss_credit_multiple : '—') + '× credit',
+      'Exit ≤ ' + (cfg.close_before_dte != null ? cfg.close_before_dte : '—') + ' DTE',
+      'VRP ≥ ' + (cfg.min_vrp != null ? (cfg.min_vrp * 100 >= 0 ? '+' : '') + (cfg.min_vrp * 100).toFixed(1) : '—') + ' pts',
+      'IV rank ≥ ' + (cfg.min_iv_rank != null ? cfg.min_iv_rank : '—') + ' after ' + (cfg.min_iv_history_days != null ? cfg.min_iv_history_days : '—') + 'd'
+    ];
+    $('plan-row').innerHTML = chips.map((c) => '<span class="chip">' + esc(c) + '</span>').join('');
+
+    renderPositions(d.positions || [], a);
+    renderMarket(d.market || []);
+    renderClosed(d.closed_trades || []);
+    renderActivity(d.events || []);
+    tick();
+  }
+
+  function renderPositions(positions, account) {
+    const n = positions.length;
+    $('positions-hint').textContent = n
+      ? n + ' open · risk ' + fmtMoney(account.open_risk)
+      : 'flat';
+    if (!n) {
+      const markets = (lastData && lastData.market ? lastData.market.length : 0);
+      $('positions').innerHTML = '<div class="empty">Flat — no open positions. Watching '
+        + markets + ' markets for an edge.</div>';
+      return;
+    }
+    $('positions').innerHTML = positions.map((p) => {
+      const be = (p.breakevens || []).map(fmtPrice).join(' / ');
+      const unitNote = isNum(p.unit) && p.unit !== 1 ? ' × ' + p.unit : '';
+      const pnlCls = pnlClass(p.unrealized);
+      const ror = isNum(p.unrealized_pct_risk)
+        ? (p.unrealized_pct_risk >= 0 ? '+' : '') + p.unrealized_pct_risk.toFixed(1) + '% of risk' : '';
+      return '<article class="position">'
+        + '<div class="pos-top">'
+        +   '<div><span class="coin">' + esc(p.underlying) + '</span><span class="pos-label">' + esc(p.label) + '</span></div>'
+        +   '<div class="pos-pnl ' + pnlCls + '">' + fmtMoney(p.unrealized, true) + '<span>' + esc(ror) + '</span></div>'
+        + '</div>'
+        + '<div class="pos-grid">'
+        +   cell('Credit', fmtMoney(p.credit_total))
+        +   cell('Debit now', fmtMoney(p.debit_now))
+        +   cell('Max loss', fmtMoney(p.max_loss_total), isNum(p.risk_pct) ? p.risk_pct.toFixed(2) + '% eq' : '')
+        +   cell('Expiry', esc(p.expiry_label || '—'), (isNum(p.dte) ? p.dte.toFixed(1) + ' DTE' : ''))
+        +   cell('TP debit ≤', fmtMoney(p.take_profit_total))
+        +   cell('SL debit ≥', fmtMoney(p.stop_loss_total))
+        + '</div>'
+        + '<div class="pos-foot">qty ' + esc(p.qty) + unitNote
+        + ' · entry spot ' + fmtSpot(p.spot_at_entry)
+        + (isNum(p.atm_iv) ? ' · IV ' + fmtPct(p.atm_iv) : '')
+        + (isNum(p.vrp) ? ' · VRP ' + fmtPts(p.vrp) : '')
+        + (be ? ' · BE ' + be : '')
+        + ' · time exit ≤ ' + esc(p.close_before_dte) + ' DTE</div>'
+        + '</article>';
+    }).join('');
+  }
+  function cell(label, value, sub) {
+    return '<div><div class="cell-label">' + esc(label) + '</div><div class="cell-value">'
+      + value + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></div>';
+  }
+
+  const statusBadge = {
+    watching: ['neutral', 'Watching'],
+    skipped: ['warn', 'Skipped'],
+    in_position: ['info', 'In position'],
+    entered: ['pass', 'Entered'],
+    eligible: ['pass', 'Eligible'],
+    unavailable: ['fail', 'Unavailable']
+  };
+
+  function renderMarket(market) {
+    const passed = market.filter((r) => r.gate_passed).length;
+    $('market-hint').textContent = market.length + ' markets · ' + passed + ' gate' + (passed === 1 ? '' : 's') + ' passing';
+    $('market-rows').innerHTML = market.map((r) => {
+      if (r.error) {
+        return '<div class="market-row">'
+          + '<div><div class="asset-name">' + esc(r.underlying) + '</div><div class="asset-sub">—</div></div>'
+          + '<div class="row-detail"><span class="error-text">' + esc(r.error) + '</span></div>'
+          + '</div>';
+      }
+      const badge = statusBadge[r.status] || ['neutral', r.status || '—'];
+      const gate = r.gate_passed ? '<span class="badge pass">Pass</span>' : '<span class="badge warn">Fail</span>';
+      const ivRank = isNum(r.iv_rank)
+        ? esc(r.iv_rank.toFixed(1)) + '<div class="metric-sub">' + (isNum(r.iv_percentile) ? r.iv_percentile.toFixed(0) + '%ile · ' : '') + r.iv_n + 'd</div>'
+        : 'n/a<div class="metric-sub">' + (r.iv_n || 0) + 'd history</div>';
+      const expiryBits = [];
+      if (r.expiry_label) expiryBits.push(r.expiry_label);
+      if (isNum(r.dte)) expiryBits.push(r.dte.toFixed(1) + ' DTE');
+      if (r.expiry_fallback) expiryBits.push('short-dated fallback');
+      const assetSub = expiryBits.length ? expiryBits.join(' · ') : '—';
+
+      let candidateHtml = '';
+      if (r.candidate) {
+        const c = r.candidate;
+        const be = (c.breakevens || []).map(fmtPrice).join(' / ');
+        candidateHtml = '<span class="candidate"><strong>' + esc(c.label) + '</strong>'
+          + ' · credit ' + fmtMoney(c.credit) + ' · max loss ' + fmtMoney(c.max_loss)
+          + ' · c/w ' + (c.credit_to_width * 100).toFixed(0) + '%'
+          + (be ? ' · BE ' + be : '') + '</span>';
+      } else if (r.build_error) {
+        candidateHtml = '<span class="candidate">No qualifying structure · ' + esc(r.build_error) + '</span>';
+      }
+      let reasonHtml = '';
+      if (!r.gate_passed && (r.gate_reasons || []).length) {
+        reasonHtml = '<span class="reason">' + esc(r.gate_reasons.join('; ')) + '</span>';
+      } else if (r.status_detail) {
+        reasonHtml = '<span class="reason">' + esc(r.status_detail) + '</span>';
+      }
+      return '<div class="market-row">'
+        + '<div><div class="asset-name">' + esc(r.underlying) + '</div><div class="asset-sub">' + esc(assetSub) + '</div></div>'
+        + '<div class="metric-main">' + fmtSpot(r.spot) + '</div>'
+        + '<div><div class="metric-main">' + fmtPct(r.atm_iv) + ' <span class="muted">/ ' + fmtPct(r.rv30) + '</span></div></div>'
+        + '<div class="metric-main ' + (isNum(r.vrp) && r.vrp < 0 ? 'neg' : '') + '">' + fmtPts(r.vrp) + '</div>'
+        + '<div><div class="metric-main">' + ivRank + '</div></div>'
+        + '<div class="cell-gate">' + gate + '</div>'
+        + '<div class="cell-status"><span class="badge ' + badge[0] + '">' + esc(badge[1]) + '</span></div>'
+        + '<div class="row-detail">' + candidateHtml + reasonHtml + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function renderClosed(trades) {
+    const section = $('closed-section');
+    if (!trades.length) { section.hidden = true; return; }
+    section.hidden = false;
+    $('closed-rows').innerHTML = trades.map((t) => {
+      const pnlCls = pnlClass(t.realized_pnl);
+      const ror = isNum(t.return_on_risk_pct)
+        ? (t.return_on_risk_pct >= 0 ? '+' : '') + t.return_on_risk_pct.toFixed(1) + '% risk' : '';
+      return '<div class="trade-row">'
+        + '<div><span class="coin">' + esc(t.underlying) + '</span><div class="asset-sub">' + esc(t.label) + '</div></div>'
+        + '<div class="mono">' + fmtMoney(t.credit_total) + ' → ' + fmtMoney(t.exit_total) + '</div>'
+        + '<div class="trade-pnl ' + pnlCls + '">' + fmtMoney(t.realized_pnl, true)
+        +   '<div class="asset-sub">' + esc(ror) + '</div></div>'
+        + '<div class="trade-reason"><span class="badge neutral">' + esc(t.exit_reason) + '</span></div>'
+        + '<div class="trade-date asset-sub">' + esc(t.closed_at) + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function renderActivity(events) {
+    const section = $('activity-section');
+    if (!events.length) { section.hidden = true; return; }
+    section.hidden = false;
+    $('activity-lines').innerHTML = events.slice(-12).map((e) => '<div class="event-line">' + esc(e) + '</div>').join('');
+  }
+
+  function showWaiting() {
+    $('waiting').hidden = false;
+    $('main').hidden = true;
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      lastData = d;
+      $('banner').classList.remove('show');
+      if (d.waiting || !d.meta) {
+        showWaiting();
+        $('cycle-meta').textContent = 'Waiting for bot';
+      } else {
+        $('waiting').hidden = true;
+        $('main').hidden = false;
+        render(d);
+      }
+    } catch (e) {
+      $('banner').classList.add('show');
+    }
+    const poll = (lastData && lastData.meta && isNum(lastData.meta.poll_seconds)) ? lastData.meta.poll_seconds : 3;
+    clearTimeout(timer);
+    timer = setTimeout(refresh, Math.max(1, poll) * 1000);
+  }
+
+  function tick() {
+    const gen = lastData && lastData.meta && lastData.meta.generated_at_ms;
+    if (!gen) return;
+    const secs = Math.max(0, Math.round((Date.now() - gen) / 1000));
+    const refreshed = secs <= 1 ? 'updated just now' : 'updated ' + secs + 's ago';
+    $('updated-meta').textContent = refreshed + ' · auto refresh';
+  }
+
+  refresh();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
